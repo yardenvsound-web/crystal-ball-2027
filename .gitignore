@@ -84,3 +84,4 @@ temp/
 # --- Project documents (local only, the repo is public) ---
 /spec/
 /CLAUDE.md
+/AGENTS.md

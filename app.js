@@ -1,5 +1,5 @@
 // Public address of the Vercel project, without a trailing slash. Not a secret.
-const PRODUCTION_API = '';
+const PRODUCTION_API = 'https://crystal-ball-2027.vercel.app';
 
 const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
 const API_URL = `${isLocal ? '' : PRODUCTION_API}/api/fortune`;
