@@ -6,8 +6,10 @@ const PRODUCTION_API = 'https://crystal-ball-2027.vercel.app';
 const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
 const API_URL = `${isLocal ? '' : PRODUCTION_API}/api/fortune`;
 
-const REQUEST_TIMEOUT_MS = 45_000;
 const COUNTDOWN_MS = 10_000;
+const MAX_WAIT_MS = 30_000; // After the count reaches zero
+const REQUEST_TIMEOUT_MS = COUNTDOWN_MS + MAX_WAIT_MS; // The request starts with the countdown
+const TAP_GUARD_MS = 400;
 const RING_SLOTS = 4; // Names on each ring
 const RING_DEGREES_PER_MS = 0.09; // A full turn takes 4 seconds
 const RING_RADIUS_PX = 74;
@@ -24,7 +26,7 @@ const FIREWORKS = [
 ];
 const USED_JOBS_KEY = 'usedJobs';
 
-const SCREENS = ['start', 'camera', 'review', 'countdown', 'reveal'];
+const SCREENS = ['start', 'camera', 'review', 'countdown', 'fail', 'reveal'];
 
 const $ = (id) => document.getElementById(id);
 
@@ -32,12 +34,22 @@ let jobs = [];
 let gender = null; // 'male' or 'female'. Used only for the texts on the screen.
 let selfie = null; // JPEG data URL, kept in memory only
 let stream = null;
+let screenChangedAt = -Infinity;
 
 function showScreen(name) {
+  screenChangedAt = performance.now();
   for (const id of SCREENS) $(id).hidden = id !== name;
   window.scrollTo(0, 0);
   $(name).querySelector('[tabindex="-1"]').focus({ preventScroll: true });
 }
+
+// The second tap of a double tap would land on a button of the next screen, so it is ignored.
+document.addEventListener('click', (event) => {
+  if (event.timeStamp - screenChangedAt < TAP_GUARD_MS) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+}, true);
 
 // --- Jobs ---
 
@@ -168,7 +180,6 @@ function shoot() {
   selfie = capturePhoto();
   closeCamera();
   $('selfie').src = selfie;
-  $('review-error').textContent = '';
   showScreen('review');
 }
 
@@ -301,6 +312,8 @@ function showReveal(job, imageUrl) {
 }
 
 // The library comes from a CDN. Without it, the reveal works with no confetti.
+let fireworkTimers = [];
+
 function celebrate() {
   const burst = (options) => window.confetti?.({
     colors: CONFETTI_COLORS,
@@ -310,7 +323,7 @@ function celebrate() {
 
   playRevealSound(FIREWORKS.map(({ at }) => at));
   burst({ particleCount: 160, spread: 100, startVelocity: 40, origin: { y: 0.45 } });
-  for (const { at, x, y } of FIREWORKS) {
+  fireworkTimers = FIREWORKS.map(({ at, x, y }) => (
     setTimeout(() => burst({
       particleCount: 50,
       spread: 360,
@@ -320,8 +333,38 @@ function celebrate() {
       scalar: 0.8,
       shapes: ['star', 'circle'],
       origin: { x, y },
-    }), at * 1000);
-  }
+    }), at * 1000)
+  ));
+}
+
+function stopCelebration() {
+  fireworkTimers.forEach(clearTimeout);
+  window.confetti?.reset();
+}
+
+function showFail(error) {
+  setKeepAwake(false);
+  // fetch reports a lost connection as a TypeError.
+  const offline = !navigator.onLine || error.name === 'TypeError';
+  $('fail-text').textContent = offline
+    ? 'הכדור צריך חיבור לאינטרנט. בדקו את החיבור ונסו שוב.'
+    : 'בואו ננסה שוב, עם אור טוב והפנים ישר למצלמה.';
+  showScreen('fail');
+}
+
+// Forgets the person who just played. The jobs that were drawn stay used for the whole evening.
+function nextPlayer() {
+  stopCelebration();
+  setKeepAwake(false);
+  selfie = null;
+  gender = null;
+  updateShootButton();
+  for (const input of document.querySelectorAll('[name="gender"]')) input.checked = false;
+  for (const id of ['selfie', 'result-image']) $(id).removeAttribute('src');
+  $('result-image').alt = '';
+  $('result-job').textContent = '';
+  $('result-punchline').textContent = '';
+  showScreen('start');
 }
 
 async function playRound() {
@@ -337,10 +380,8 @@ async function playRound() {
     // Saved only on success, so a job that failed stays in the draw.
     saveUsedJobs([...readUsedJobs(), job.id]);
     showReveal(job, imageUrl);
-  } catch {
-    setKeepAwake(false);
-    showScreen('review');
-    $('review-error').textContent = '⚠ התמונה לא נוצרה. כדאי לנסות שוב.';
+  } catch (error) {
+    showFail(error);
   } finally {
     countdown.stop();
   }
@@ -353,6 +394,9 @@ $('shoot').addEventListener('click', shoot);
 $('retake').addEventListener('click', openCamera);
 $('camera-retry').addEventListener('click', openCamera);
 $('approve').addEventListener('click', playRound);
+$('fail-retake').addEventListener('click', openCamera);
+$('fail-next').addEventListener('click', nextPlayer);
+$('next').addEventListener('click', nextPlayer);
 $('video').addEventListener('loadedmetadata', updateShootButton);
 for (const input of document.querySelectorAll('[name="gender"]')) {
   input.addEventListener('change', () => {

@@ -8,7 +8,7 @@
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700;800&family=Rubik:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wdth,wght@88,500;88,600&family=Heebo:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="styles.css">
   <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" integrity="sha384-sPwMflxqfAN+Q5mvlkLmHiX3PORGbZSXHiSGPTXT9VHCD/AB+b+r+vJWsqprv+7k" crossorigin="anonymous"></script>
   <script type="module" src="app.js"></script>
@@ -52,7 +52,6 @@
     <section id="review" class="screen" hidden>
       <h1 tabindex="-1">לאשר את התמונה?</h1>
       <img id="selfie" class="photo-card" alt="הסלפי שצולם">
-      <p id="review-error" class="error" role="alert"></p>
       <button id="approve" class="button-primary" type="button">אישור והתחלת הספירה</button>
       <button id="retake" class="button-secondary" type="button">לצלם שוב</button>
     </section>
@@ -71,6 +70,21 @@
       <p id="countdown-text" class="countdown-text"></p>
     </section>
 
+    <section id="fail" class="screen" hidden>
+      <h2 class="fail-title" tabindex="-1">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path d="M9.5 25h13a6 6 0 0 0 1-11.9A8 8 0 0 0 8.2 14.2 5.5 5.5 0 0 0 9.5 25z"/></svg>
+        הכדור מעונן הפעם...
+      </h2>
+      <div class="scene">
+        <img src="assets/fortune-teller.jpg" width="900" height="1200" alt="מגדת העתידות עם כדור בדולח מעונן">
+        <div class="ball-base"></div>
+        <div class="ball ball-cloudy" aria-hidden="true"></div>
+      </div>
+      <p id="fail-text"></p>
+      <button id="fail-retake" class="button-primary" type="button">לצלם שוב</button>
+      <button id="fail-next" class="button-secondary" type="button">הבא בתור</button>
+    </section>
+
     <section id="reveal" class="screen" hidden>
       <div>
         <p class="reveal-intro">כדור הבדולח רואה...</p>
@@ -83,6 +97,7 @@
         <h1 id="result-job"></h1>
         <p id="result-punchline" class="punchline"></p>
       </div>
+      <button id="next" class="button-primary" type="button">הבא בתור</button>
     </section>
   </main>
 </body>
