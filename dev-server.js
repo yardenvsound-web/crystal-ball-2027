@@ -12,6 +12,7 @@ const FILES = {
   '/index.html': ['index.html', 'text/html'],
   '/styles.css': ['styles.css', 'text/css'],
   '/app.js': ['app.js', 'text/javascript'],
+  '/sound.js': ['sound.js', 'text/javascript'],
   '/jobs.json': ['jobs.json', 'application/json'],
   '/assets/fortune-teller.jpg': ['assets/fortune-teller.jpg', 'image/jpeg'],
 };

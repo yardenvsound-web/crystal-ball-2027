@@ -1,3 +1,5 @@
+import { playRevealSound, startTensionSound, unlockSound } from './sound.js';
+
 // Public address of the Vercel project, without a trailing slash. Not a secret.
 const PRODUCTION_API = 'https://crystal-ball-2027.vercel.app';
 
@@ -11,6 +13,15 @@ const RING_DEGREES_PER_MS = 0.09; // A full turn takes 4 seconds
 const RING_RADIUS_PX = 74;
 const MAX_PHOTO_WIDTH = 1024;
 const PHOTO_RATIO = 3 / 4;
+const CONFETTI_COLORS = ['#FFCA56', '#F2AA31', '#FFEBA1'];
+// Seconds after the reveal, and the place on the screen (0 to 1).
+const FIREWORKS = [
+  { at: 0.7, x: 0.2, y: 0.25 },
+  { at: 1.2, x: 0.8, y: 0.2 },
+  { at: 1.8, x: 0.5, y: 0.12 },
+  { at: 2.5, x: 0.15, y: 0.4 },
+  { at: 2.8, x: 0.85, y: 0.38 },
+];
 const USED_JOBS_KEY = 'usedJobs';
 
 const SCREENS = ['start', 'camera', 'review', 'countdown', 'reveal'];
@@ -246,6 +257,7 @@ function startRings(wheel) {
 // Runs the ball until stop() is called. "finished" resolves when the count reaches zero.
 function startCountdown() {
   const stopRings = startRings(shuffle(jobs));
+  const stopTension = startTensionSound(COUNTDOWN_MS / 1000);
   const startedAt = performance.now();
   let markFinished;
   const finished = new Promise((resolve) => { markFinished = resolve; });
@@ -271,6 +283,7 @@ function startCountdown() {
     stop() {
       clearInterval(timer);
       stopRings();
+      stopTension();
     },
   };
 }
@@ -284,19 +297,36 @@ function showReveal(job, imageUrl) {
   $('result-punchline').textContent = job.punchline;
   showScreen('reveal');
 
-  // The library comes from a CDN. Without it, the reveal works with no confetti.
-  window.confetti?.({
-    particleCount: 160,
-    spread: 100,
-    startVelocity: 40,
-    origin: { y: 0.45 },
-    colors: ['#FFCA56', '#F2AA31', '#FFEBA1'],
+  celebrate();
+}
+
+// The library comes from a CDN. Without it, the reveal works with no confetti.
+function celebrate() {
+  const burst = (options) => window.confetti?.({
+    colors: CONFETTI_COLORS,
     disableForReducedMotion: true,
+    ...options,
   });
+
+  playRevealSound(FIREWORKS.map(({ at }) => at));
+  burst({ particleCount: 160, spread: 100, startVelocity: 40, origin: { y: 0.45 } });
+  for (const { at, x, y } of FIREWORKS) {
+    setTimeout(() => burst({
+      particleCount: 50,
+      spread: 360,
+      startVelocity: 18,
+      gravity: 0.5,
+      ticks: 90,
+      scalar: 0.8,
+      shapes: ['star', 'circle'],
+      origin: { x, y },
+    }), at * 1000);
+  }
 }
 
 async function playRound() {
   if ($('review').hidden) return; // Ignores a second tap
+  unlockSound();
   const job = drawJob();
   showScreen('countdown');
   setKeepAwake(true);
