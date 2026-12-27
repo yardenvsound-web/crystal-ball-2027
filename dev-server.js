@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import fortune from './api/fortune.js';
 
 const PORT = 3000;
+const MAX_BODY_BYTES = 2_000_000;
 
 // Closed list, so private files such as .env are never served.
 const FILES = {
@@ -11,12 +12,39 @@ const FILES = {
   '/index.html': ['index.html', 'text/html'],
   '/styles.css': ['styles.css', 'text/css'],
   '/app.js': ['app.js', 'text/javascript'],
+  '/jobs.json': ['jobs.json', 'application/json'],
 };
+
+function sendError(res, status, error) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.end(JSON.stringify({ ok: false, error }));
+}
+
+// Vercel parses the JSON body before calling the function. This does the same.
+async function runFortune(req, res) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size <= MAX_BODY_BYTES) chunks.push(chunk);
+  }
+  if (size > MAX_BODY_BYTES) return sendError(res, 413, 'too_large');
+
+  if (size > 0) {
+    try {
+      req.body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    } catch {
+      return sendError(res, 400, 'bad_request');
+    }
+  }
+  return fortune(req, res);
+}
 
 const server = createServer(async (req, res) => {
   const path = req.url.split('?')[0];
   try {
-    if (path === '/api/fortune') return await fortune(req, res);
+    if (path === '/api/fortune') return await runFortune(req, res);
 
     if (!Object.hasOwn(FILES, path)) {
       res.statusCode = 404;

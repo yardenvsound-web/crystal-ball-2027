@@ -12,9 +12,26 @@
 <body>
   <header class="top-bar">כדור הבדולח של 2027</header>
   <main>
-    <h1>בדיקת חיבור</h1>
-    <button id="check" class="button-primary" type="button">בדיקת חיבור</button>
-    <p id="result" class="result" aria-live="polite"></p>
+    <h1>בדיקת תמונה</h1>
+    <form id="test-form" class="stack">
+      <label class="button-secondary file-button">
+        <span id="photo-label">בחירת תמונה</span>
+        <input id="photo" class="visually-hidden" type="file" accept="image/*">
+      </label>
+      <img id="preview" class="card-image" alt="התמונה שנבחרה" hidden>
+      <label class="field">
+        <span>תפקיד</span>
+        <select id="job"><option value="">בחירת תפקיד</option></select>
+      </label>
+      <button id="create" class="button-primary" type="submit" disabled>יצירת תמונה</button>
+    </form>
+    <p id="status" class="status" role="status"></p>
+    <section id="result" hidden>
+      <img id="result-image" class="card-image" alt="">
+      <h2 id="result-job"></h2>
+      <p id="result-punchline"></p>
+      <p id="result-time" class="caption"></p>
+    </section>
   </main>
 </body>
 </html>
