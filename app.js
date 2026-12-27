@@ -4,44 +4,164 @@ const PRODUCTION_API = 'https://crystal-ball-2027.vercel.app';
 const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
 const API_URL = `${isLocal ? '' : PRODUCTION_API}/api/fortune`;
 
-const MAX_PHOTO_WIDTH = 1024;
 const REQUEST_TIMEOUT_MS = 45_000;
+const COUNTDOWN_MS = 10_000;
+const RING_SLOTS = 4; // Names on each ring
+const RING_DEGREES_PER_MS = 0.09; // A full turn takes 4 seconds
+const RING_RADIUS_PX = 74;
+const MAX_PHOTO_WIDTH = 1024;
+const PHOTO_RATIO = 3 / 4;
+const USED_JOBS_KEY = 'usedJobs';
+
+const SCREENS = ['start', 'camera', 'review', 'countdown', 'reveal'];
 
 const $ = (id) => document.getElementById(id);
 
 let jobs = [];
-let photo = null; // JPEG data URL, kept in memory only
-let isCreating = false;
+let gender = null; // 'male' or 'female'. Used only for the texts on the screen.
+let selfie = null; // JPEG data URL, kept in memory only
+let stream = null;
 
-function showStatus(text, isError = false) {
-  $('status').textContent = text;
-  $('status').classList.toggle('is-error', isError);
+function showScreen(name) {
+  for (const id of SCREENS) $(id).hidden = id !== name;
+  window.scrollTo(0, 0);
+  $(name).querySelector('[tabindex="-1"]').focus({ preventScroll: true });
 }
 
-function updateForm() {
-  $('create').disabled = isCreating || !photo || !$('job').value;
-  $('photo').disabled = isCreating;
-  $('job').disabled = isCreating;
-}
+// --- Jobs ---
 
-// Shrinks the photo and converts it to JPEG. The browser applies the photo's rotation.
-async function preparePhoto(file) {
-  const url = URL.createObjectURL(file);
+function readUsedJobs() {
   try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-
-    const scale = Math.min(1, MAX_PHOTO_WIDTH / image.naturalWidth);
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(image.naturalWidth * scale);
-    canvas.height = Math.round(image.naturalHeight * scale);
-    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL('image/jpeg', 0.85);
-  } finally {
-    URL.revokeObjectURL(url);
+    const used = JSON.parse(localStorage.getItem(USED_JOBS_KEY));
+    return Array.isArray(used) ? used : [];
+  } catch {
+    return [];
   }
 }
+
+function saveUsedJobs(used) {
+  try {
+    localStorage.setItem(USED_JOBS_KEY, JSON.stringify(used));
+  } catch {
+    // Storage is blocked. The game still works, but jobs may repeat.
+  }
+}
+
+function drawJob() {
+  const used = readUsedJobs();
+  let available = jobs.filter(({ id }) => !used.includes(id));
+  if (!available.length) {
+    saveUsedJobs([]);
+    available = jobs;
+  }
+  return available[Math.floor(Math.random() * available.length)];
+}
+
+function shuffle(list) {
+  const result = [...list];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+// --- Camera ---
+
+function updateShootButton() {
+  $('shoot').disabled = !gender || !stream || !$('video').videoWidth;
+}
+
+// On short phones the preview starts below the tips, so bring it into view.
+function scrollToPreview() {
+  window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+}
+
+async function openCamera() {
+  showScreen('camera');
+  $('camera-error').textContent = '';
+  $('video').hidden = false;
+  updateShootButton();
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1440 } },
+      audio: false,
+    });
+    $('video').srcObject = stream;
+    await $('video').play();
+    if (gender) scrollToPreview();
+  } catch {
+    closeCamera();
+    $('video').hidden = true;
+    $('camera-error').textContent =
+      '⚠ אין גישה למצלמה. צריך לאשר שימוש במצלמה בהגדרות הדפדפן, ואז לרענן את הדף.';
+  }
+  updateShootButton();
+}
+
+function closeCamera() {
+  stream?.getTracks().forEach((track) => track.stop());
+  stream = null;
+  $('video').srcObject = null;
+}
+
+// Crops the frame to 3:4, exactly like the preview, and returns a JPEG data URL.
+function capturePhoto() {
+  const video = $('video');
+  const { videoWidth, videoHeight } = video;
+  const cropWidth = Math.min(videoWidth, videoHeight * PHOTO_RATIO);
+  const cropHeight = cropWidth / PHOTO_RATIO;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(Math.min(MAX_PHOTO_WIDTH, cropWidth));
+  canvas.height = Math.round(canvas.width / PHOTO_RATIO);
+  canvas.getContext('2d').drawImage(
+    video,
+    (videoWidth - cropWidth) / 2, (videoHeight - cropHeight) / 2, cropWidth, cropHeight,
+    0, 0, canvas.width, canvas.height,
+  );
+  return canvas.toDataURL('image/jpeg', 0.85);
+}
+
+function shoot() {
+  if ($('shoot').disabled) return;
+  selfie = capturePhoto();
+  closeCamera();
+  $('selfie').src = selfie;
+  $('review-error').textContent = '';
+  showScreen('review');
+}
+
+// --- Keeping the screen on ---
+
+let wakeLock = null;
+let keepAwake = false;
+
+async function requestWakeLock() {
+  if (!keepAwake || document.visibilityState !== 'visible') return;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    if (keepAwake) wakeLock = lock;
+    else lock.release();
+  } catch {
+    // Not supported or refused. The game works without it.
+  }
+}
+
+function setKeepAwake(on) {
+  keepAwake = on;
+  if (on) {
+    requestWakeLock();
+  } else {
+    wakeLock?.release();
+    wakeLock = null;
+  }
+}
+
+// The browser drops the lock when the page is hidden.
+document.addEventListener('visibilitychange', requestWakeLock);
+
+// --- Round ---
 
 async function requestFortune(jobId, photoDataUrl) {
   const response = await fetch(API_URL, {
@@ -52,78 +172,144 @@ async function requestFortune(jobId, photoDataUrl) {
   });
   const data = await response.json();
   if (!response.ok || !data.ok || !data.image) throw new Error('No image returned');
-  return `data:${data.mimeType};base64,${data.image}`;
+
+  const image = new Image();
+  image.src = `data:${data.mimeType};base64,${data.image}`;
+  await image.decode();
+  return image.src;
 }
 
-$('photo').addEventListener('change', async () => {
-  const file = $('photo').files[0];
-  if (!file) return;
-
-  photo = null;
-  $('preview').hidden = true;
-  $('result').hidden = true;
-  showStatus('');
-  updateForm();
-  try {
-    photo = await preparePhoto(file);
-    $('preview').src = photo;
-    $('preview').hidden = false;
-    $('photo-label').textContent = 'החלפת תמונה';
-  } catch {
-    showStatus('⚠ אי אפשר לפתוח את הקובץ. כדאי לבחור תמונה אחרת.', true);
-  }
-  $('photo').value = ''; // Lets the same file be chosen again
-  updateForm();
-});
-
-$('job').addEventListener('change', updateForm);
-
-$('test-form').addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const job = jobs.find(({ id }) => id === $('job').value);
-  if (isCreating || !photo || !job) return;
-
-  isCreating = true;
-  updateForm();
-  $('result').hidden = true;
-
+// Moves the job names around the ball. The two rings turn in opposite directions.
+// A slot gets its next name while it is behind the ball, so the change is not seen.
+function startRings(wheel) {
+  const rings = [['ring-top', 1], ['ring-bottom', -1]].map(([id, direction]) => {
+    const slots = Array.from({ length: RING_SLOTS }, () => document.createElement('span'));
+    $(id).replaceChildren(...slots);
+    return { direction, slots };
+  });
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const startedAt = performance.now();
-  const seconds = () => (performance.now() - startedAt) / 1000;
-  showStatus('יוצרים תמונה... 0 שניות');
-  const timer = setInterval(() => {
-    showStatus(`יוצרים תמונה... ${Math.floor(seconds())} שניות`);
-  }, 1000);
+  let frame;
 
-  try {
-    const image = await requestFortune(job.id, photo);
-    const elapsed = seconds().toFixed(1);
-    const name = job.male === job.female ? job.male : `${job.male} / ${job.female}`;
-    $('result-image').src = image;
-    $('result-image').alt = name;
-    $('result-job').textContent = name;
-    $('result-punchline').textContent = job.punchline;
-    $('result-time').textContent = `זמן תגובה: ${elapsed} שניות`;
-    $('result').hidden = false;
-    showStatus('✓ התמונה מוכנה');
-  } catch {
-    showStatus('⚠ התמונה לא נוצרה. כדאי לנסות שוב.', true);
-  } finally {
-    clearInterval(timer);
-    isCreating = false;
-    updateForm();
+  function draw() {
+    const turned = (performance.now() - startedAt) * RING_DEGREES_PER_MS;
+    rings.forEach(({ direction, slots }, ring) => {
+      slots.forEach((slot, i) => {
+        const angle = turned + (i * 360) / RING_SLOTS;
+        const lap = Math.floor((angle + 180) / 360);
+        const index = (ring * (wheel.length / 2) + i + lap * RING_SLOTS) % wheel.length;
+        const name = wheel[index].wheel;
+        if (slot.textContent !== name) slot.textContent = name;
+
+        const shown = calm ? i * 360 / RING_SLOTS : angle;
+        const facing = Math.cos((shown * Math.PI) / 180);
+        slot.style.opacity = Math.max(0, facing * 1.7 - 0.7); // Gone before the edge of the ball
+        slot.style.transform = `rotateY(${direction * shown}deg) translateZ(${RING_RADIUS_PX}px)`;
+      });
+    });
+    frame = requestAnimationFrame(draw);
   }
-});
+
+  draw();
+  return () => cancelAnimationFrame(frame);
+}
+
+// Runs the ball until stop() is called. "finished" resolves when the count reaches zero.
+function startCountdown() {
+  const stopRings = startRings(shuffle(jobs));
+  const startedAt = performance.now();
+  let markFinished;
+  const finished = new Promise((resolve) => { markFinished = resolve; });
+
+  function tick() {
+    const elapsed = performance.now() - startedAt;
+    const seconds = Math.max(0, Math.ceil((COUNTDOWN_MS - elapsed) / 1000));
+
+    $('number').textContent = seconds;
+    $('ball').style.setProperty('--glow', Math.min(1, elapsed / COUNTDOWN_MS));
+
+    if (seconds > 1) $('countdown-text').textContent = `עוד ${seconds} שניות לחשיפה`;
+    else if (seconds === 1) $('countdown-text').textContent = 'עוד שנייה אחת לחשיפה';
+    else $('countdown-text').textContent = 'העתיד עוד מתבהר...';
+
+    if (seconds === 0) markFinished();
+  }
+
+  tick();
+  const timer = setInterval(tick, 100);
+  return {
+    finished,
+    stop() {
+      clearInterval(timer);
+      stopRings();
+    },
+  };
+}
+
+function showReveal(job, imageUrl) {
+  const name = job[gender];
+  $('reveal-title').textContent = gender === 'male' ? 'ב־2027 אתה:' : 'ב־2027 את:';
+  $('result-image').src = imageUrl;
+  $('result-image').alt = name;
+  $('result-job').textContent = name;
+  $('result-punchline').textContent = job.punchline;
+  showScreen('reveal');
+
+  // The library comes from a CDN. Without it, the reveal works with no confetti.
+  window.confetti?.({
+    particleCount: 160,
+    spread: 100,
+    startVelocity: 40,
+    origin: { y: 0.45 },
+    colors: ['#FFCA56', '#F2AA31', '#FFEBA1'],
+    disableForReducedMotion: true,
+  });
+}
+
+async function playRound() {
+  if ($('review').hidden) return; // Ignores a second tap
+  const job = drawJob();
+  showScreen('countdown');
+  setKeepAwake(true);
+
+  const countdown = startCountdown();
+  try {
+    const [imageUrl] = await Promise.all([requestFortune(job.id, selfie), countdown.finished]);
+    // Saved only on success, so a job that failed stays in the draw.
+    saveUsedJobs([...readUsedJobs(), job.id]);
+    showReveal(job, imageUrl);
+  } catch {
+    setKeepAwake(false);
+    showScreen('review');
+    $('review-error').textContent = '⚠ התמונה לא נוצרה. כדאי לנסות שוב.';
+  } finally {
+    countdown.stop();
+  }
+}
+
+// --- Start ---
+
+$('begin').addEventListener('click', openCamera);
+$('shoot').addEventListener('click', shoot);
+$('retake').addEventListener('click', openCamera);
+$('approve').addEventListener('click', playRound);
+$('video').addEventListener('loadedmetadata', updateShootButton);
+for (const input of document.querySelectorAll('[name="gender"]')) {
+  input.addEventListener('change', () => {
+    gender = input.value;
+    updateShootButton();
+    scrollToPreview();
+  });
+}
 
 async function loadJobs() {
   try {
     const response = await fetch('jobs.json');
     if (!response.ok) throw new Error('jobs.json not loaded');
     jobs = await response.json();
-    for (const { id, male, female } of jobs) {
-      $('job').add(new Option(male === female ? male : `${male} / ${female}`, id));
-    }
+    $('begin').disabled = false;
   } catch {
-    showStatus('⚠ רשימת התפקידים לא נטענה. כדאי לרענן את הדף.', true);
+    $('load-error').textContent = '⚠ רשימת התפקידים לא נטענה. כדאי לרענן את הדף.';
   }
 }
 

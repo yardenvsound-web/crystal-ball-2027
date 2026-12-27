@@ -6,31 +6,82 @@
   <meta name="theme-color" content="#150B33">
   <title>כדור הבדולח של 2027</title>
   <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700;800&family=Rubik:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" integrity="sha384-sPwMflxqfAN+Q5mvlkLmHiX3PORGbZSXHiSGPTXT9VHCD/AB+b+r+vJWsqprv+7k" crossorigin="anonymous"></script>
   <script type="module" src="app.js"></script>
 </head>
 <body>
-  <header class="top-bar">כדור הבדולח של 2027</header>
+  <header class="top-bar"><span>כדור הבדולח של 2027</span></header>
   <main>
-    <h1>בדיקת תמונה</h1>
-    <form id="test-form" class="stack">
-      <label class="button-secondary file-button">
-        <span id="photo-label">בחירת תמונה</span>
-        <input id="photo" class="visually-hidden" type="file" accept="image/*">
-      </label>
-      <img id="preview" class="card-image" alt="התמונה שנבחרה" hidden>
-      <label class="field">
-        <span>תפקיד</span>
-        <select id="job"><option value="">בחירת תפקיד</option></select>
-      </label>
-      <button id="create" class="button-primary" type="submit" disabled>יצירת תמונה</button>
-    </form>
-    <p id="status" class="status" role="status"></p>
-    <section id="result" hidden>
-      <img id="result-image" class="card-image" alt="">
-      <h2 id="result-job"></h2>
-      <p id="result-punchline"></p>
-      <p id="result-time" class="caption"></p>
+    <section id="start" class="screen">
+      <h1 tabindex="-1">מה מחכה לך ב־2027?</h1>
+      <div class="scene">
+        <img src="assets/fortune-teller.jpg" width="900" height="1200" alt="מגדת העתידות עם כדור בדולח">
+        <div class="ball-base"></div>
+        <div class="ball"><span class="ball-year">2027</span></div>
+      </div>
+      <button id="begin" class="button-primary" type="button" disabled>להציץ לעתיד</button>
+      <p id="load-error" class="error" role="alert"></p>
+      <p class="caption">המשחק מיועד לגיל 18 ומעלה</p>
+    </section>
+
+    <section id="camera" class="screen" hidden>
+      <h1 tabindex="-1">צילום סלפי</h1>
+      <fieldset class="choice">
+        <legend class="visually-hidden">בן או בת</legend>
+        <label><input type="radio" name="gender" value="male" autocomplete="off"><span>בן</span></label>
+        <label><input type="radio" name="gender" value="female" autocomplete="off"><span>בת</span></label>
+      </fieldset>
+      <ul class="tips">
+        <li>צלמו במקום מואר, עם האור מולכם ולא מאחוריכם.</li>
+        <li>הפנים במרכז המסך, ישר למצלמה.</li>
+        <li>בלי כובע, צעיף או משהו שמסתיר את הפנים.</li>
+        <li>אדם אחד בכל תמונה.</li>
+      </ul>
+      <video id="video" class="photo-card" autoplay muted playsinline aria-label="תצוגת המצלמה"></video>
+      <p id="camera-error" class="error" role="alert"></p>
+      <div class="sticky-action">
+        <button id="shoot" class="button-primary" type="button" disabled>צלם</button>
+      </div>
+    </section>
+
+    <section id="review" class="screen" hidden>
+      <h1 tabindex="-1">לאשר את התמונה?</h1>
+      <img id="selfie" class="photo-card" alt="הסלפי שצולם">
+      <p id="review-error" class="error" role="alert"></p>
+      <button id="approve" class="button-primary" type="button">אישור והתחלת הספירה</button>
+      <button id="retake" class="button-secondary" type="button">לצלם שוב</button>
+    </section>
+
+    <section id="countdown" class="screen" hidden>
+      <h2 tabindex="-1">כדור הבדולח רואה...</h2>
+      <div class="scene">
+        <img src="assets/fortune-teller.jpg" width="900" height="1200" alt="מגדת העתידות עם כדור בדולח">
+        <div class="ball-base"></div>
+        <div id="ball" class="ball" aria-hidden="true">
+          <div id="ring-top" class="ring ring-top"></div>
+          <div id="ring-bottom" class="ring ring-bottom"></div>
+          <span id="number" class="ball-number"></span>
+        </div>
+      </div>
+      <p id="countdown-text" class="countdown-text"></p>
+    </section>
+
+    <section id="reveal" class="screen" hidden>
+      <div>
+        <p class="reveal-intro">כדור הבדולח רואה...</p>
+        <h2 id="reveal-title" tabindex="-1"></h2>
+      </div>
+      <div class="reveal-stage">
+        <img id="result-image" class="reveal-ball" alt="">
+      </div>
+      <div>
+        <h1 id="result-job"></h1>
+        <p id="result-punchline" class="punchline"></p>
+      </div>
     </section>
   </main>
 </body>

@@ -13,6 +13,7 @@ const FILES = {
   '/styles.css': ['styles.css', 'text/css'],
   '/app.js': ['app.js', 'text/javascript'],
   '/jobs.json': ['jobs.json', 'application/json'],
+  '/assets/fortune-teller.jpg': ['assets/fortune-teller.jpg', 'image/jpeg'],
 };
 
 function sendError(res, status, error) {
@@ -52,7 +53,7 @@ const server = createServer(async (req, res) => {
     }
     const [name, type] = FILES[path];
     const content = await readFile(new URL(name, import.meta.url));
-    res.setHeader('Content-Type', `${type}; charset=utf-8`);
+    res.setHeader('Content-Type', type.startsWith('image/') ? type : `${type}; charset=utf-8`);
     res.setHeader('Cache-Control', 'no-store');
     res.end(content);
   } catch (error) {
