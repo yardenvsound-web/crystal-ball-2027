@@ -77,10 +77,36 @@ function scrollToPreview() {
   window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
 }
 
+// Browsers show the permission window only while the choice is still open.
+// After "block", only the person can allow the camera again, in the browser settings.
+async function describeCameraError(error) {
+  if (!navigator.mediaDevices) {
+    return 'הדפדפן הזה לא מאפשר מצלמה. כדאי לפתוח את הקישור ב־Chrome או ב־Safari.';
+  }
+  if (error.name === 'NotAllowedError') {
+    let state = 'denied';
+    try {
+      state = (await navigator.permissions.query({ name: 'camera' })).state;
+    } catch {
+      // Some browsers cannot tell. The fuller explanation fits both cases.
+    }
+    return state === 'prompt'
+      ? 'כדי לצלם צריך לאשר גישה למצלמה. לחצו על "לנסות שוב" ובחרו "אישור".'
+      : 'המצלמה חסומה. לחצו על הסמל שליד כתובת האתר, אשרו "מצלמה", ואז לחצו על "לנסות שוב".';
+  }
+  if (error.name === 'NotReadableError' || error.name === 'AbortError') {
+    return 'המצלמה תפוסה או כבויה. סגרו אפליקציות אחרות שמשתמשות בה, ואז לחצו על "לנסות שוב".';
+  }
+  if (error.name === 'NotFoundError') return 'לא נמצאה מצלמה במכשיר הזה.';
+  return `המצלמה לא נפתחה (${error.name}). לחצו על "לנסות שוב".`;
+}
+
 async function openCamera() {
   showScreen('camera');
   $('camera-error').textContent = '';
   $('video').hidden = false;
+  $('shoot-area').hidden = false;
+  $('camera-retry').hidden = true;
   updateShootButton();
   try {
     stream = await navigator.mediaDevices.getUserMedia({
@@ -90,11 +116,14 @@ async function openCamera() {
     $('video').srcObject = stream;
     await $('video').play();
     if (gender) scrollToPreview();
-  } catch {
+  } catch (error) {
     closeCamera();
+    const message = await describeCameraError(error);
     $('video').hidden = true;
-    $('camera-error').textContent =
-      '⚠ אין גישה למצלמה. צריך לאשר שימוש במצלמה בהגדרות הדפדפן, ואז לרענן את הדף.';
+    $('shoot-area').hidden = true;
+    $('camera-retry').hidden = false;
+    $('camera-error').textContent = `⚠ ${message}`;
+    $('camera-error').scrollIntoView({ block: 'center' });
   }
   updateShootButton();
 }
@@ -292,6 +321,7 @@ async function playRound() {
 $('begin').addEventListener('click', openCamera);
 $('shoot').addEventListener('click', shoot);
 $('retake').addEventListener('click', openCamera);
+$('camera-retry').addEventListener('click', openCamera);
 $('approve').addEventListener('click', playRound);
 $('video').addEventListener('loadedmetadata', updateShootButton);
 for (const input of document.querySelectorAll('[name="gender"]')) {
