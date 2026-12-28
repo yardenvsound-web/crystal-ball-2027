@@ -368,7 +368,8 @@ function nextPlayer() {
 }
 
 async function playRound() {
-  if ($('review').hidden) return; // Ignores a second tap
+  if (!$('countdown').hidden) return; // Ignores a second tap
+  stopCelebration(); // Still running when the round starts from the reveal
   unlockSound();
   const job = drawJob();
   showScreen('countdown');
@@ -396,6 +397,7 @@ $('camera-retry').addEventListener('click', openCamera);
 $('approve').addEventListener('click', playRound);
 $('fail-retake').addEventListener('click', openCamera);
 $('fail-next').addEventListener('click', nextPlayer);
+$('again').addEventListener('click', playRound); // Same selfie and gender, another job
 $('next').addEventListener('click', nextPlayer);
 $('video').addEventListener('loadedmetadata', updateShootButton);
 for (const input of document.querySelectorAll('[name="gender"]')) {
