@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+  <defs>
+    <radialGradient id="ball" cx=".5" cy=".42" r=".58">
+      <stop offset=".2" stop-color="#4A1494"/>
+      <stop offset=".65" stop-color="#8A3BDB"/>
+      <stop offset="1" stop-color="#D9A8FF"/>
+    </radialGradient>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#FFEBA1"/>
+      <stop offset=".45" stop-color="#FFCA56"/>
+      <stop offset="1" stop-color="#F2AA31"/>
+    </linearGradient>
+  </defs>
+  <rect width="180" height="180" fill="#150B33"/>
+  <path d="M52 132h76l12 32H40z" fill="url(#gold)" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round"/>
+  <circle cx="90" cy="80" r="66" fill="url(#ball)"/>
+  <path d="M90 38q6 36 42 42-36 6-42 42-6-36-42-42 36-6 42-42z" fill="url(#gold)"/>
+  <ellipse cx="60" cy="40" rx="15" ry="8" fill="#FFF" opacity=".75" transform="rotate(-38 60 40)"/>
+</svg>

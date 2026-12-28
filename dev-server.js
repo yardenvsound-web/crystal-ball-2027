@@ -15,6 +15,8 @@ const FILES = {
   '/sound.js': ['sound.js', 'text/javascript'],
   '/jobs.json': ['jobs.json', 'application/json'],
   '/assets/fortune-teller.jpg': ['assets/fortune-teller.jpg', 'image/jpeg'],
+  '/assets/icon.svg': ['assets/icon.svg', 'image/svg+xml'],
+  '/assets/icon.png': ['assets/icon.png', 'image/png'],
 };
 
 function sendError(res, status, error) {
