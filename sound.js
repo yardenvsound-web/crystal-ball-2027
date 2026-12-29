@@ -1,5 +1,5 @@
 // The game sounds, made in the browser, so there are no audio files to load.
-const VOLUME = 0.5;
+const VOLUME = 0.95; // The loudest moment stays just under the limit, so there is no distortion
 const CHIME_NOTES = [523.25, 659.25, 783.99, 1046.5, 1318.51]; // C major, going up
 const NOTE_GAP_S = 0.11;
 const POP_LENGTH_S = 0.9;
@@ -11,6 +11,8 @@ let context = null;
 // Browsers allow sound only after a tap, so this must run inside a click handler.
 export function unlockSound() {
   try {
+    // On iPhone this keeps the sound on when the silent switch is on.
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
     context ??= new AudioContext();
     context.resume().catch(() => {});
   } catch {
