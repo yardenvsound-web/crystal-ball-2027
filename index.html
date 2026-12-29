@@ -12,13 +12,13 @@
   <meta property="og:title" content="כדור הבדולח של 2027">
   <meta property="og:description" content="בואו לגלות מה (אולי) תהיו בשנה הבאה (;">
   <meta property="og:url" content="https://yardenvsound-web.github.io/crystal-ball-2027/">
-  <meta property="og:image" content="https://yardenvsound-web.github.io/crystal-ball-2027/assets/preview.jpg">
+  <meta property="og:image" content="https://yardenvsound-web.github.io/crystal-ball-2027/assets/event-preview.jpg">
   <meta property="og:image:width" content="800">
   <meta property="og:image:height" content="800">
   <meta property="og:image:alt" content="מגדת העתידות עם כדור בדולח">
   <meta property="og:locale" content="he_IL">
-  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="assets/icon.png">
+  <link rel="icon" href="assets/event-icon.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/event-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wdth,wght@88,500;88,600&family=Heebo:wght@400;500;600&display=swap">
@@ -30,10 +30,23 @@
 <body>
   <header class="top-bar"><span>כדור הבדולח של 2027</span></header>
   <main>
-    <section id="start" class="screen">
+    <section id="lock" class="screen">
+      <h1 tabindex="-1">הכדור נעול</h1>
+      <p id="lock-wait">רק רגע...</p>
+      <form id="lock-form" class="lock-form" hidden>
+        <label for="code">כדי להיכנס, הקלידו את הקוד</label>
+        <input id="code" type="password" maxlength="100" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+        <button id="unlock" class="button-primary" type="submit">כניסה</button>
+      </form>
+      <p id="lock-error" class="error" role="alert"></p>
+      <button id="lock-retry" class="button-primary" type="button" hidden>לנסות שוב</button>
+    </section>
+
+    <section id="start" class="screen" hidden>
+      <div class="logo event-logo"><img src="assets/event-logo.svg" width="402" height="108" alt="Copyleaks"></div>
       <h1 tabindex="-1">מה מחכה לך ב־2027?</h1>
       <div class="scene">
-        <img src="assets/fortune-teller.jpg" width="900" height="1200" alt="מגדת העתידות עם כדור בדולח">
+        <img src="assets/event-host.jpg" width="900" height="1200" alt="מגדת העתידות עם כדור בדולח">
         <div class="ball-base"></div>
         <div class="ball"><span class="ball-year">2027</span></div>
       </div>
@@ -74,7 +87,7 @@
     <section id="countdown" class="screen" hidden>
       <h2 tabindex="-1">כדור הבדולח רואה...</h2>
       <div class="scene">
-        <img src="assets/fortune-teller.jpg" width="900" height="1200" alt="מגדת העתידות עם כדור בדולח">
+        <img src="assets/event-host.jpg" width="900" height="1200" alt="מגדת העתידות עם כדור בדולח">
         <div class="ball-base"></div>
         <div id="ball" class="ball" aria-hidden="true">
           <div id="ring-top" class="ring ring-top"></div>
@@ -91,7 +104,7 @@
         הכדור מעונן הפעם...
       </h2>
       <div class="scene">
-        <img src="assets/fortune-teller.jpg" width="900" height="1200" alt="מגדת העתידות עם כדור בדולח מעונן">
+        <img src="assets/event-host.jpg" width="900" height="1200" alt="מגדת העתידות עם כדור בדולח מעונן">
         <div class="ball-base"></div>
         <div class="ball ball-cloudy" aria-hidden="true"></div>
       </div>
@@ -101,6 +114,7 @@
     </section>
 
     <section id="reveal" class="screen" hidden>
+      <div class="logo event-logo"><img src="assets/event-logo.svg" width="402" height="108" alt="Copyleaks"></div>
       <div>
         <p class="reveal-intro">כדור הבדולח רואה...</p>
         <h2 id="reveal-title" tabindex="-1"></h2>

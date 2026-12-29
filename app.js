@@ -26,9 +26,11 @@ const FIREWORKS = [
   { at: 2.8, x: 0.85, y: 0.38 },
 ];
 const USED_JOBS_KEY = 'usedJobs';
+const CODE_KEY = 'accessCode';
+const CODE_TIMEOUT_MS = 10_000;
 const FILE_NAME = 'crystal-ball-2027';
 
-const SCREENS = ['start', 'camera', 'review', 'countdown', 'fail', 'reveal'];
+const SCREENS = ['lock', 'start', 'camera', 'review', 'countdown', 'fail', 'reveal'];
 
 const $ = (id) => document.getElementById(id);
 
@@ -37,6 +39,7 @@ let gender = null; // 'male' or 'female'. Used only for the texts on the screen.
 let selfie = null; // JPEG data URL, kept in memory only
 let resultFile = null; // The generated image with the logo, ready to share
 let stream = null;
+let accessCode = '';
 let screenChangedAt = -Infinity;
 
 function showScreen(name) {
@@ -53,6 +56,79 @@ document.addEventListener('click', (event) => {
     event.stopPropagation();
   }
 }, true);
+
+// --- Lock ---
+
+class LockedError extends Error {}
+
+// The server holds the code and checks it, so the code is never part of this public file.
+async function isCodeAccepted(code) {
+  const response = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code, checkCode: true }),
+    signal: AbortSignal.timeout(CODE_TIMEOUT_MS),
+  });
+  if (response.status === 401) return false;
+  if (!response.ok) throw new Error(`Code check status ${response.status}`);
+  return true;
+}
+
+function askForCode(message = '') {
+  $('lock-wait').hidden = true;
+  $('lock-retry').hidden = true;
+  $('lock-form').hidden = false;
+  $('lock-error').textContent = message && `⚠ ${message}`;
+  $('code').value = '';
+  showScreen('lock');
+}
+
+function enter(code) {
+  accessCode = code;
+  try {
+    localStorage.setItem(CODE_KEY, code);
+  } catch {
+    // Storage is blocked. The code is asked again on the next visit.
+  }
+  showScreen('start');
+}
+
+// On opening: a remembered code, or a game with no lock, goes straight to the start screen.
+async function openLock() {
+  $('lock-wait').hidden = false;
+  $('lock-retry').hidden = true;
+  $('lock-error').textContent = '';
+  let saved = '';
+  try {
+    saved = localStorage.getItem(CODE_KEY) ?? '';
+  } catch {
+    // Storage is blocked.
+  }
+  try {
+    if (await isCodeAccepted(saved)) enter(saved);
+    else askForCode();
+  } catch {
+    $('lock-wait').hidden = true;
+    $('lock-retry').hidden = false;
+    $('lock-error').textContent = '⚠ אין חיבור לכדור. בדקו את האינטרנט ונסו שוב.';
+  }
+}
+
+async function submitCode(event) {
+  event.preventDefault();
+  if ($('unlock').disabled) return;
+  const code = $('code').value.trim();
+  $('unlock').disabled = true;
+  $('lock-error').textContent = '';
+  try {
+    if (await isCodeAccepted(code)) enter(code);
+    else askForCode('הקוד לא נכון. נסו שוב.');
+  } catch {
+    $('lock-error').textContent = '⚠ אין חיבור לכדור. בדקו את האינטרנט ונסו שוב.';
+  } finally {
+    $('unlock').disabled = false;
+  }
+}
 
 // --- Jobs ---
 
@@ -221,9 +297,10 @@ async function requestFortune(job, photoDataUrl) {
   const response = await fetch(API_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ jobId: job.id, image: photoDataUrl.split(',')[1] }),
+    body: JSON.stringify({ code: accessCode, jobId: job.id, image: photoDataUrl.split(',')[1] }),
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
+  if (response.status === 401) throw new LockedError();
   const data = await response.json();
   if (!response.ok || !data.ok || !data.image) throw new Error('No image returned');
 
@@ -410,6 +487,7 @@ function stopCelebration() {
 
 function showFail(error) {
   setKeepAwake(false);
+  if (error instanceof LockedError) return askForCode('הקוד הוחלף. הקלידו את הקוד החדש.');
   // fetch reports a lost connection as a TypeError.
   const offline = !navigator.onLine || error.name === 'TypeError';
   $('fail-text').textContent = offline
@@ -458,6 +536,8 @@ async function playRound() {
 
 // --- Start ---
 
+$('lock-form').addEventListener('submit', submitCode);
+$('lock-retry').addEventListener('click', openLock);
 $('begin').addEventListener('click', openCamera);
 $('shoot').addEventListener('click', shoot);
 $('retake').addEventListener('click', openCamera);
@@ -489,3 +569,4 @@ async function loadJobs() {
 }
 
 loadJobs();
+openLock();

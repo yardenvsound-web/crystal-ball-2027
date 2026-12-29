@@ -1,5 +1,5 @@
 // Prepares the image for sharing. A strip above the photo holds the title, the job and the punchline,
-// so they never cover the photo. Yarden's logo sits on a light label at the bottom.
+// so they never cover the photo. The logos sit on light labels at the bottom.
 const TITLE = 'אני ב2027:';
 const TITLE_SIZE = 0.068; // Part of the image width
 const TITLE_COLOR = '#FFCA56';
@@ -18,19 +18,20 @@ const JPEG_QUALITY = 0.93;
 
 const titleFont = (size) => `600 ${size}px Fredoka, Heebo, Arial, sans-serif`;
 
-let logoPromise = null;
+const LOGOS = ['assets/event-logo.svg', 'assets/logo.svg']; // From left to right
+let logosPromise = null;
 
-function loadLogo() {
-  logoPromise ??= (async () => {
+function loadLogos() {
+  logosPromise ??= Promise.all(LOGOS.map(async (path) => {
     const logo = new Image();
-    logo.src = new URL('assets/logo.svg', import.meta.url).href;
+    logo.src = new URL(path, import.meta.url).href;
     await logo.decode();
     return logo;
-  })().catch((error) => {
-    logoPromise = null; // The next image tries again
+  })).catch((error) => {
+    logosPromise = null; // The next image tries again
     throw error;
   });
-  return logoPromise;
+  return logosPromise;
 }
 
 // A slow font must not hold the image back. Without it, the title uses a regular font.
@@ -76,7 +77,7 @@ function drawStrip(context, width, job, punchline) {
 }
 
 // Starts early, so the logo and the font are ready before the first image.
-loadLogo().catch(() => {});
+loadLogos().catch(() => {});
 loadFont();
 
 // Returns a signed copy. If the signature fails, returns the original, so the image is never lost.
@@ -85,7 +86,7 @@ export async function signFile(file, job = '', punchline = '') {
   try {
     const photo = new Image();
     photo.src = url;
-    const [logo] = await Promise.all([loadLogo(), photo.decode(), loadFont()]);
+    const [logos] = await Promise.all([loadLogos(), photo.decode(), loadFont()]);
 
     const canvas = document.createElement('canvas');
     const width = canvas.width = photo.naturalWidth;
@@ -97,18 +98,22 @@ export async function signFile(file, job = '', punchline = '') {
     drawStrip(context, width, job, punchline);
 
     const logoWidth = width * LOGO_WIDTH;
-    const logoHeight = logoWidth * (logo.naturalHeight / logo.naturalWidth);
     const padding = width * PADDING;
     const labelWidth = logoWidth + padding * 2;
-    const labelHeight = logoHeight + padding;
-    const x = (width - labelWidth) / 2;
+    const heightOf = (logo) => logoWidth * (logo.naturalHeight / logo.naturalWidth);
+    const labelHeight = Math.max(...logos.map(heightOf)) + padding;
+    const rowWidth = labelWidth * logos.length + padding * (logos.length - 1);
     const y = height - width * MARGIN - labelHeight;
 
-    context.fillStyle = LABEL_COLOR;
-    context.beginPath();
-    context.roundRect(x, y, labelWidth, labelHeight, labelHeight / 4);
-    context.fill();
-    context.drawImage(logo, x + padding, y + padding / 2, logoWidth, logoHeight);
+    logos.forEach((logo, i) => {
+      const x = (width - rowWidth) / 2 + i * (labelWidth + padding);
+      context.fillStyle = LABEL_COLOR;
+      context.beginPath();
+      context.roundRect(x, y, labelWidth, labelHeight, labelHeight / 4);
+      context.fill();
+      const logoHeight = heightOf(logo);
+      context.drawImage(logo, x + padding, y + (labelHeight - logoHeight) / 2, logoWidth, logoHeight);
+    });
 
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, file.type, JPEG_QUALITY));
     if (!blob) throw new Error('Canvas export failed');

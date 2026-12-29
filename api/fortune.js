@@ -2,6 +2,7 @@
 // Turns a selfie and a job id into one generated image, using the Gemini API.
 // The generated image is kept in Supabase Storage for the QR download. The selfie is never stored.
 // Uses only basic Node response methods so it also runs in dev-server.js.
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { BASE_PROMPT, JOB_SCENES } from './prompts.js';
 
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1/models';
@@ -20,15 +21,23 @@ function sendJson(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-function readInput(req) {
-  let body;
+function readBody(req) {
   try {
-    body = req.body; // On Vercel, reading the body throws when the JSON is broken.
+    return req.body ?? {}; // On Vercel, reading the body throws when the JSON is broken.
   } catch {
-    return null;
+    return {};
   }
+}
 
-  const { jobId, image } = body ?? {};
+// The game is locked only while ACCESS_CODE has a value.
+function isUnlocked(code) {
+  const expected = process.env.ACCESS_CODE;
+  if (!expected) return true;
+  const hash = (text) => createHash('sha256').update(text).digest();
+  return typeof code === 'string' && timingSafeEqual(hash(code), hash(expected));
+}
+
+function readInput({ jobId, image }) {
   if (typeof jobId !== 'string' || !Object.hasOwn(JOB_SCENES, jobId)) return null;
   if (typeof image !== 'string' || !image || image.length > MAX_IMAGE_CHARS) return null;
   if (image.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(image)) return null;
@@ -142,7 +151,11 @@ export default async function handler(req, res) {
     return sendJson(res, 405, { ok: false, error: 'method_not_allowed' });
   }
 
-  const input = readInput(req);
+  const body = readBody(req);
+  if (!isUnlocked(body.code)) return sendJson(res, 401, { ok: false, error: 'locked' });
+  if (body.checkCode === true) return sendJson(res, 200, { ok: true });
+
+  const input = readInput(body);
   if (!input) return sendJson(res, 400, { ok: false, error: 'bad_request' });
 
   const startedAt = Date.now();
