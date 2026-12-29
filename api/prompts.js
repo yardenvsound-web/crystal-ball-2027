@@ -86,4 +86,20 @@ export const JOB_SCENES = {
     "Conductor of a kitchenware orchestra on the stage of a grand concert hall. Wearing an elegant black tailcoat, holding a wooden spoon as a baton with one arm raised dramatically. Behind them, musicians in formal clothes passionately play pots, pans, ladles and lids.",
   "dog-pageant":
     "Judge at a glamorous dog beauty pageant. Wearing a fancy sparkly jacket, holding a big golden trophy. Around them on a red carpet, dogs with extravagant hairstyles and bow ties pose proudly, an offended poodle stares at the judge, and photographers' flashes sparkle behind.",
+  "sandcastle-realtor":
+    "Real estate agent selling a giant sandcastle on a sunny beach. Wearing an elegant suit jacket with rolled-up trousers, proudly presenting the castle with one hand and holding a big golden key in the other. A family of crabs tours the castle like serious buyers, and a wave is getting dangerously close behind.",
+  "alpaca-barber":
+    "Hairdresser in a stylish salon where all the customers are alpacas. Wearing a black salon apron, holding a comb and a hairdryer. An alpaca with an enormous fluffy hairdo sits in the chair, and more alpacas with hair rollers wait in line behind.",
+  "doughnut-factory":
+    "Manager of a doughnut factory where the machines have gone out of control. Wearing a white work coat with jam stains, holding a giant jam-filled pastry bag. Hundreds of powdered doughnuts fly off the conveyor belt, and jam splashes everywhere behind them.",
+  "falafel-juggler":
+    "Circus performer juggling falafel balls in the center of a colorful circus ring. Wearing a sparkly red and gold costume, with a dozen falafel balls flying in an arc above the head, none in front of the face. A seal tries to catch one in an open pita, and the audience cheers behind.",
+  "cloud-painter":
+    "Professional cloud painter high in the sky, standing on a tall ladder that rises out of the clouds. Wearing paint-stained overalls, holding a long paint roller dripping pink paint. Half of the fluffy clouds are already pink, and an annoyed bird with one pink wing sits on the ladder.",
+  "dino-dentist":
+    "Dentist treating a huge friendly dinosaur in a dental clinic. Wearing a light blue medical uniform with no face mask, holding a giant toothbrush. The nervous dinosaur sits in a tiny dental chair with its mouth wide open, hugging a teddy bear.",
+  "camel-taxi":
+    "Taxi driver whose taxi is a camel, stuck in the middle of a desert road. Wearing a casual buttoned shirt, holding the reins in one hand and pointing ahead impatiently with the other. The camel wears a yellow taxi-colored saddle and refuses to move, and tourists with suitcases wait behind.",
+  "pet-dragon":
+    "Trainer of a small, cute pet dragon in a messy family kitchen. Wearing thick oven gloves and a slightly singed apron, holding a plate of toast. The dragon proudly toasts bread with a tiny flame, smoke curls in the air, and burnt toast is piled everywhere behind.",
 };

@@ -85,6 +85,8 @@ temp/
 /spec/
 /CLAUDE.md
 /AGENTS.md
+/research_notes/
+/reports/
 
 # --- Test photos of real people (local only) ---
 /test-photos/
