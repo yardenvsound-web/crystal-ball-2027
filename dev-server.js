@@ -10,6 +10,7 @@ const MAX_BODY_BYTES = 2_000_000;
 const FILES = {
   '/': ['index.html', 'text/html'],
   '/index.html': ['index.html', 'text/html'],
+  '/guide.html': ['guide.html', 'text/html'],
   '/d.html': ['d.html', 'text/html'],
   '/styles.css': ['styles.css', 'text/css'],
   '/app.js': ['app.js', 'text/javascript'],
