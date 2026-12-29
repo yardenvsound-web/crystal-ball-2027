@@ -217,11 +217,11 @@ document.addEventListener('visibilitychange', requestWakeLock);
 
 // --- Round ---
 
-async function requestFortune(jobId, photoDataUrl) {
+async function requestFortune(job, photoDataUrl) {
   const response = await fetch(API_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ jobId, image: photoDataUrl.split(',')[1] }),
+    body: JSON.stringify({ jobId: job.id, image: photoDataUrl.split(',')[1] }),
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   const data = await response.json();
@@ -232,7 +232,7 @@ async function requestFortune(jobId, photoDataUrl) {
   await image.decode();
   return {
     imageUrl: image.src,
-    file: await signFile(base64ToFile(data.image, data.mimeType)),
+    file: await signFile(base64ToFile(data.image, data.mimeType), job[gender]),
     downloadUrl: data.downloadUrl, // Missing when the image could not be stored
   };
 }
@@ -445,7 +445,7 @@ async function playRound() {
 
   const countdown = startCountdown();
   try {
-    const [fortune] = await Promise.all([requestFortune(job.id, selfie), countdown.finished]);
+    const [fortune] = await Promise.all([requestFortune(job, selfie), countdown.finished]);
     // Saved only on success, so a job that failed stays in the draw.
     saveUsedJobs([...readUsedJobs(), job.id]);
     showReveal(job, fortune);

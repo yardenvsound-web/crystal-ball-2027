@@ -1,9 +1,12 @@
-// Prepares the image for sharing: a title at the top and Yarden's logo at the bottom.
-// Both sit on a label, so they are readable on any photo.
+// Prepares the image for sharing. A strip above the photo holds the title and the job,
+// so they never cover the photo. Yarden's logo sits on a light label at the bottom.
 const TITLE = 'אני ב2027:';
 const TITLE_SIZE = 0.068; // Part of the image width
 const TITLE_COLOR = '#FFCA56';
-const TITLE_LABEL_COLOR = 'rgb(21 11 51 / 85%)';
+const JOB_SIZE = 0.088;
+const JOB_COLOR = '#FFFAF1';
+const MAX_TEXT_WIDTH = 0.92;
+const STRIP_COLORS = ['#150B33', '#440A69'];
 const FONT_TIMEOUT_MS = 1500;
 const LOGO_WIDTH = 0.33; // Part of the image width
 const MARGIN = 0.035;
@@ -36,22 +39,33 @@ function loadFont() {
   ]);
 }
 
-function drawTitle(context, width) {
-  const size = width * TITLE_SIZE;
-  context.font = titleFont(size);
+// The job is missing on the download page, and then the strip holds only the title.
+function stripHeight(width, job) {
+  return Math.round(width * (job ? 0.25 : 0.13));
+}
+
+function drawStrip(context, width, job) {
+  const height = stripHeight(width, job);
+  const background = context.createLinearGradient(0, 0, 0, height);
+  STRIP_COLORS.forEach((color, i) => background.addColorStop(i, color));
+  context.fillStyle = background;
+  context.fillRect(0, 0, width, height);
+
   context.direction = 'rtl';
   context.textAlign = 'center';
   context.textBaseline = 'middle';
-
-  const labelWidth = context.measureText(TITLE).width + size * 1.2;
-  const labelHeight = size * 1.5;
-  const y = width * MARGIN;
-  context.fillStyle = TITLE_LABEL_COLOR;
-  context.beginPath();
-  context.roundRect((width - labelWidth) / 2, y, labelWidth, labelHeight, labelHeight / 2);
-  context.fill();
+  context.font = titleFont(width * TITLE_SIZE);
   context.fillStyle = TITLE_COLOR;
-  context.fillText(TITLE, width / 2, y + labelHeight * 0.53);
+  context.fillText(TITLE, width / 2, height * (job ? 0.29 : 0.53));
+  if (!job) return;
+
+  // A long job name gets a smaller font, so it stays on one line.
+  let size = width * JOB_SIZE;
+  context.font = titleFont(size);
+  size *= Math.min(1, (width * MAX_TEXT_WIDTH) / context.measureText(job).width);
+  context.font = titleFont(size);
+  context.fillStyle = JOB_COLOR;
+  context.fillText(job, width / 2, height * 0.68);
 }
 
 // Starts early, so the logo and the font are ready before the first image.
@@ -59,7 +73,7 @@ loadLogo().catch(() => {});
 loadFont();
 
 // Returns a signed copy. If the signature fails, returns the original, so the image is never lost.
-export async function signFile(file) {
+export async function signFile(file, job = '') {
   const url = URL.createObjectURL(file);
   try {
     const photo = new Image();
@@ -68,11 +82,12 @@ export async function signFile(file) {
 
     const canvas = document.createElement('canvas');
     const width = canvas.width = photo.naturalWidth;
-    const height = canvas.height = photo.naturalHeight;
+    const photoTop = stripHeight(width, job);
+    const height = canvas.height = photo.naturalHeight + photoTop;
     const context = canvas.getContext('2d');
-    context.drawImage(photo, 0, 0);
+    context.drawImage(photo, 0, photoTop);
 
-    drawTitle(context, width);
+    drawStrip(context, width, job);
 
     const logoWidth = width * LOGO_WIDTH;
     const logoHeight = logoWidth * (logo.naturalHeight / logo.naturalWidth);
