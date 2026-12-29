@@ -209,6 +209,25 @@ h2:focus {
   cursor: default;
 }
 
+/* The logo is dark green, so it sits on a light label. */
+.logo {
+  display: block;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: rgb(255 250 241 / 94%);
+}
+
+.logo img {
+  display: block;
+  width: 135px;
+  height: auto;
+}
+
+a.logo:focus-visible {
+  outline: 3px solid var(--gold-light);
+  outline-offset: 4px;
+}
+
 /* Fortune teller with the drawn crystal ball in front */
 
 .scene {
@@ -220,7 +239,7 @@ h2:focus {
 
 /* Keeps the whole opening screen, including the button, visible on short phones. */
 #start .scene {
-  width: min(100%, max(240px, (100svh - 270px) * 0.75));
+  width: min(100%, max(240px, (100svh - 334px) * 0.75));
 }
 
 #fail .scene {
