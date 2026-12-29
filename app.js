@@ -1,3 +1,4 @@
+import { signFile } from './sign.js';
 import { playRevealSound, startTensionSound, unlockSound } from './sound.js';
 
 // Public address of the Vercel project, without a trailing slash. Not a secret.
@@ -25,6 +26,7 @@ const FIREWORKS = [
   { at: 2.8, x: 0.85, y: 0.38 },
 ];
 const USED_JOBS_KEY = 'usedJobs';
+const FILE_NAME = 'crystal-ball-2027';
 
 const SCREENS = ['start', 'camera', 'review', 'countdown', 'fail', 'reveal'];
 
@@ -33,6 +35,7 @@ const $ = (id) => document.getElementById(id);
 let jobs = [];
 let gender = null; // 'male' or 'female'. Used only for the texts on the screen.
 let selfie = null; // JPEG data URL, kept in memory only
+let resultFile = null; // The generated image with the logo, ready to share
 let stream = null;
 let screenChangedAt = -Infinity;
 
@@ -227,7 +230,17 @@ async function requestFortune(jobId, photoDataUrl) {
   const image = new Image();
   image.src = `data:${data.mimeType};base64,${data.image}`;
   await image.decode();
-  return image.src;
+  return {
+    imageUrl: image.src,
+    file: await signFile(base64ToFile(data.image, data.mimeType)),
+    downloadUrl: data.downloadUrl, // Missing when the image could not be stored
+  };
+}
+
+function base64ToFile(base64, mimeType) {
+  const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+  const extension = mimeType === 'image/png' ? 'png' : 'jpg';
+  return new File([bytes], `${FILE_NAME}.${extension}`, { type: mimeType });
 }
 
 // Moves the job names around the ball. The two rings turn in opposite directions.
@@ -299,13 +312,66 @@ function startCountdown() {
   };
 }
 
-function showReveal(job, imageUrl) {
+// --- Saving the image ---
+
+// The signed link travels after the "#", so it is not sent to the server of the page.
+// The library comes from a CDN. Without it, or without a link, there is no QR code.
+function showQr(downloadUrl) {
+  if (!downloadUrl || !window.qrcode) return;
+  try {
+    const page = new URL('d.html', location.href);
+    page.hash = downloadUrl;
+    const code = window.qrcode(0, 'L'); // The link is long, so use the least dense code
+    code.addData(page.href);
+    code.make();
+    $('qr').innerHTML = code.createSvgTag({ cellSize: 1, margin: 0, scalable: true });
+    $('qr-area').hidden = false;
+  } catch (error) {
+    console.error('QR code failed', error);
+  }
+}
+
+function hideQr() {
+  $('qr-area').hidden = true;
+  $('qr').replaceChildren();
+}
+
+function downloadFile(file) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+}
+
+let sharing = false;
+
+async function shareImage() {
+  if (sharing || !resultFile) return;
+  const file = resultFile;
+  if (!navigator.canShare?.({ files: [file] })) return downloadFile(file);
+
+  sharing = true;
+  try {
+    await navigator.share({ files: [file] });
+  } catch (error) {
+    // AbortError: the person closed the share menu.
+    if (error.name !== 'AbortError') downloadFile(file);
+  } finally {
+    sharing = false;
+  }
+}
+
+function showReveal(job, { imageUrl, file, downloadUrl }) {
   const name = job[gender];
   $('reveal-title').textContent = gender === 'male' ? 'ב־2027 אתה:' : 'ב־2027 את:';
   $('result-image').src = imageUrl;
   $('result-image').alt = name;
   $('result-job').textContent = name;
   $('result-punchline').textContent = job.punchline;
+  resultFile = file;
+  hideQr();
+  showQr(downloadUrl);
   showScreen('reveal');
 
   celebrate();
@@ -357,6 +423,8 @@ function nextPlayer() {
   stopCelebration();
   setKeepAwake(false);
   selfie = null;
+  resultFile = null;
+  hideQr();
   gender = null;
   updateShootButton();
   for (const input of document.querySelectorAll('[name="gender"]')) input.checked = false;
@@ -377,10 +445,10 @@ async function playRound() {
 
   const countdown = startCountdown();
   try {
-    const [imageUrl] = await Promise.all([requestFortune(job.id, selfie), countdown.finished]);
+    const [fortune] = await Promise.all([requestFortune(job.id, selfie), countdown.finished]);
     // Saved only on success, so a job that failed stays in the draw.
     saveUsedJobs([...readUsedJobs(), job.id]);
-    showReveal(job, imageUrl);
+    showReveal(job, fortune);
   } catch (error) {
     showFail(error);
   } finally {
@@ -397,6 +465,7 @@ $('camera-retry').addEventListener('click', openCamera);
 $('approve').addEventListener('click', playRound);
 $('fail-retake').addEventListener('click', openCamera);
 $('fail-next').addEventListener('click', nextPlayer);
+$('share').addEventListener('click', shareImage);
 $('again').addEventListener('click', playRound); // Same selfie and gender, another job
 $('next').addEventListener('click', nextPlayer);
 $('video').addEventListener('loadedmetadata', updateShootButton);

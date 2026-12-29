@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wdth,wght@88,500;88,600&family=Heebo:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="styles.css">
   <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" integrity="sha384-sPwMflxqfAN+Q5mvlkLmHiX3PORGbZSXHiSGPTXT9VHCD/AB+b+r+vJWsqprv+7k" crossorigin="anonymous"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/2.0.4/qrcode.min.js" integrity="sha384-/SHiZbUPRXCXhu1uXc14MLlIw8fKn+Wf3MN2sl6VqfbJnLlA6sIAEgKTkhLviNEz" crossorigin="anonymous"></script>
   <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -98,6 +99,17 @@
         <h1 id="result-job"></h1>
         <p id="result-punchline" class="punchline"></p>
       </div>
+      <div id="qr-area" class="qr-area" hidden>
+        <div id="qr" class="qr" role="img" aria-label="קוד QR להורדת התמונה"></div>
+        <div>
+          <p class="qr-title">סריקה להורדת התמונה</p>
+          <p class="caption">זמינה למשך 24 שעות</p>
+        </div>
+      </div>
+      <button id="share" class="button-secondary button-icon" type="button">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><circle cx="8" cy="16" r="3.5"/><circle cx="23" cy="7.5" r="3.5"/><circle cx="23" cy="24.5" r="3.5"/><path d="M11 14.3l9-5.1M11 17.7l9 5.1"/></svg>
+        שיתוף
+      </button>
       <button id="again" class="button-secondary" type="button">סיבוב נוסף עם אותה תמונה</button>
       <button id="next" class="button-primary" type="button">הבא בתור</button>
     </section>

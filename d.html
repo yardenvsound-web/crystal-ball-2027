@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#150B33">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>התמונה שלך מכדור הבדולח של 2027</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wdth,wght@88,500;88,600&family=Heebo:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top-bar"><span>כדור הבדולח של 2027</span></header>
+  <main>
+    <div class="screen">
+      <h1 class="visually-hidden">התמונה שלך</h1>
+      <p id="loading" role="status">התמונה בדרך...</p>
+      <img id="photo" class="photo-card" alt="התמונה שלך מכדור הבדולח" hidden>
+      <button id="download" class="button-primary" type="button" hidden>הורדת התמונה</button>
+      <p id="note" class="caption" hidden>התמונה תימחק אחרי 24 שעות</p>
+      <p id="error" class="error" role="alert" hidden>
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path d="M9.5 25h13a6 6 0 0 0 1-11.9A8 8 0 0 0 8.2 14.2 5.5 5.5 0 0 0 9.5 25z"/></svg>
+        <span id="error-text"></span>
+      </p>
+      <button id="retry" class="button-primary" type="button" hidden>לנסות שוב</button>
+    </div>
+  </main>
+
+  <script type="module">
+    import { signFile } from './sign.js';
+
+    const FILE_NAME = 'crystal-ball-2027';
+    const IMAGE_PATH = '/storage/v1/object/sign/fortunes/';
+
+    const $ = (id) => document.getElementById(id);
+    let file = null;
+
+    // Accepts only links to our own kind of storage, so the page cannot show a foreign image.
+    function readImageUrl() {
+      try {
+        const url = new URL(location.hash.slice(1));
+        const valid = url.protocol === 'https:'
+          && url.hostname.endsWith('.supabase.co')
+          && url.pathname.startsWith(IMAGE_PATH);
+        return valid ? url.href : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function show(...ids) {
+      for (const id of ['loading', 'photo', 'download', 'note', 'error', 'retry']) {
+        $(id).hidden = !ids.includes(id);
+      }
+    }
+
+    function showGone() {
+      $('error-text').textContent = 'התמונה כבר לא זמינה';
+      show('error');
+    }
+
+    async function load() {
+      const url = readImageUrl();
+      if (!url) return showGone();
+
+      show('loading');
+      try {
+        const response = await fetch(url);
+        if (!response.ok) return showGone();
+        const blob = await response.blob();
+        const extension = blob.type === 'image/png' ? 'png' : 'jpg';
+        file = await signFile(new File([blob], `${FILE_NAME}.${extension}`, { type: blob.type }));
+        $('photo').src = URL.createObjectURL(file);
+        show('photo', 'download', 'note');
+      } catch {
+        $('error-text').textContent = 'התמונה לא נטענה. בדקו את החיבור לאינטרנט.';
+        show('error', 'retry');
+      }
+    }
+
+    function saveFile() {
+      const link = document.createElement('a');
+      link.href = $('photo').src;
+      link.download = file.name;
+      link.click();
+    }
+
+    // On iPhone a regular download goes to Files. The share menu can save to Photos.
+    async function download() {
+      const isIphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
+      if (!isIphone || !navigator.canShare?.({ files: [file] })) return saveFile();
+      try {
+        await navigator.share({ files: [file] });
+      } catch (error) {
+        // AbortError: closed by the person. InvalidStateError: the menu is already open.
+        if (!['AbortError', 'InvalidStateError'].includes(error.name)) saveFile();
+      }
+    }
+
+    $('download').addEventListener('click', download);
+    $('retry').addEventListener('click', load);
+    window.addEventListener('hashchange', load);
+    load();
+  </script>
+</body>
+</html>

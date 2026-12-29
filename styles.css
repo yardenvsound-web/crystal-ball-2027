@@ -317,7 +317,8 @@ h2:focus {
     rgb(80 70 100 / 60%), rgb(190 180 205 / 70%));
 }
 
-.fail-title svg {
+.fail-title svg,
+.error svg {
   vertical-align: -6px;
   fill: none;
   stroke: var(--error);
@@ -541,6 +542,48 @@ h2:focus {
   font-size: 20px;
   font-weight: 500;
   line-height: 28px;
+}
+
+.qr-area {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  text-align: start;
+}
+
+.qr-title {
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+/* The link is long, so the code is dense and must stay large enough to scan. */
+.qr {
+  flex: none;
+  padding: 12px;
+  border-radius: 20px;
+  background: #FFF;
+}
+
+.qr svg {
+  display: block;
+  width: 200px;
+  height: 200px;
+  shape-rendering: crispEdges;
+}
+
+.button-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.button-icon svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
 }
 
 /* The rays and the flash must not make the page scroll sideways. */

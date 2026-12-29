@@ -10,13 +10,16 @@ const MAX_BODY_BYTES = 2_000_000;
 const FILES = {
   '/': ['index.html', 'text/html'],
   '/index.html': ['index.html', 'text/html'],
+  '/d.html': ['d.html', 'text/html'],
   '/styles.css': ['styles.css', 'text/css'],
   '/app.js': ['app.js', 'text/javascript'],
   '/sound.js': ['sound.js', 'text/javascript'],
+  '/sign.js': ['sign.js', 'text/javascript'],
   '/jobs.json': ['jobs.json', 'application/json'],
   '/assets/fortune-teller.jpg': ['assets/fortune-teller.jpg', 'image/jpeg'],
   '/assets/icon.svg': ['assets/icon.svg', 'image/svg+xml'],
   '/assets/icon.png': ['assets/icon.png', 'image/png'],
+  '/assets/logo.svg': ['assets/logo.svg', 'image/svg+xml'],
 };
 
 function sendError(res, status, error) {

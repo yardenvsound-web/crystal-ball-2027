@@ -1,11 +1,18 @@
 // Vercel function: POST /api/fortune
 // Turns a selfie and a job id into one generated image, using the Gemini API.
+// The generated image is kept in Supabase Storage for the QR download. The selfie is never stored.
 // Uses only basic Node response methods so it also runs in dev-server.js.
 import { BASE_PROMPT, JOB_SCENES } from './prompts.js';
 
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1/models';
 const GEMINI_TIMEOUT_MS = 35_000;
 const MAX_IMAGE_CHARS = 1_500_000;
+
+const BUCKET = 'fortunes';
+const LINK_SECONDS = 86_400; // 24 hours
+// For both storage calls together. With the Gemini timeout it stays under the 40 seconds the page waits.
+const STORAGE_TIMEOUT_MS = 4_000;
+const EXTENSIONS = { 'image/jpeg': 'jpg', 'image/png': 'png' };
 
 function sendJson(res, status, body) {
   res.statusCode = status;
@@ -68,6 +75,50 @@ async function generateImage({ jobId, image }) {
   return { image: result.data, mimeType: result.mimeType ?? result.mime_type ?? 'image/jpeg' };
 }
 
+// Uploads the generated image to the private bucket and returns a link that works for 24 hours.
+async function storeImage({ image, mimeType }) {
+  const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: key } = process.env;
+  if (!SUPABASE_URL || !key) throw new Error('missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY');
+  const extension = EXTENSIONS[mimeType];
+  if (!extension) throw new Error(`unexpected image type ${mimeType}`);
+
+  const storageUrl = `${SUPABASE_URL.replace(/\/+$/, '')}/storage/v1`;
+  const path = `${BUCKET}/${crypto.randomUUID()}.${extension}`;
+  const signal = AbortSignal.timeout(STORAGE_TIMEOUT_MS);
+
+  const upload = await fetch(`${storageUrl}/object/${path}`, {
+    method: 'POST',
+    headers: { apikey: key, 'Content-Type': mimeType },
+    body: Buffer.from(image, 'base64'),
+    signal,
+  });
+  if (!upload.ok) throw new Error(`upload status ${upload.status}`);
+
+  const sign = await fetch(`${storageUrl}/object/sign/${path}`, {
+    method: 'POST',
+    headers: { apikey: key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ expiresIn: LINK_SECONDS }),
+    signal,
+  });
+  if (!sign.ok) throw new Error(`sign status ${sign.status}`);
+  const { signedURL } = await sign.json();
+  if (!signedURL) throw new Error('no signed link');
+  return `${storageUrl}${signedURL}`;
+}
+
+// Without storage the round still works: the page shows the image with no QR code.
+async function tryStoreImage(result) {
+  const startedAt = Date.now();
+  try {
+    const downloadUrl = await storeImage(result);
+    console.log(`storage ok: ${Date.now() - startedAt}ms`);
+    return { downloadUrl };
+  } catch (error) {
+    console.error(`storage failed: ${Date.now() - startedAt}ms, ${error.message}`);
+    return {};
+  }
+}
+
 export default async function handler(req, res) {
   const allowedOrigin = process.env.ALLOWED_ORIGIN;
   res.setHeader('Vary', 'Origin');
@@ -98,7 +149,7 @@ export default async function handler(req, res) {
   try {
     const result = await generateImage(input);
     console.log(`fortune ok: ${input.jobId}, ${Date.now() - startedAt}ms`);
-    return sendJson(res, 200, { ok: true, ...result });
+    return sendJson(res, 200, { ok: true, ...result, ...await tryStoreImage(result) });
   } catch (error) {
     // Only the reason is logged: never the photo, the key or the provider's response.
     console.error(`fortune failed: ${input.jobId}, ${Date.now() - startedAt}ms, ${error.message}`);
