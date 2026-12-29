@@ -232,7 +232,7 @@ async function requestFortune(job, photoDataUrl) {
   await image.decode();
   return {
     imageUrl: image.src,
-    file: await signFile(base64ToFile(data.image, data.mimeType), job[gender]),
+    file: await signFile(base64ToFile(data.image, data.mimeType), job[gender], job.punchline),
     downloadUrl: data.downloadUrl, // Missing when the image could not be stored
   };
 }
