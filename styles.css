@@ -223,10 +223,6 @@ h2:focus {
   height: auto;
 }
 
-.event-logo img {
-  width: 165px;
-}
-
 /* Lock */
 
 .lock-form {
@@ -268,7 +264,7 @@ a.logo:focus-visible {
 
 /* Keeps the whole opening screen, including the button, visible on short phones. */
 #start .scene {
-  width: min(100%, max(240px, (100svh - 408px) * 0.75));
+  width: min(100%, max(240px, (100svh - 334px) * 0.75));
 }
 
 #fail .scene {
@@ -279,8 +275,8 @@ a.logo:focus-visible {
 .scene img,
 .scene::before {
   border-radius: 50% 50% 0 0 / 36% 36% 0 0;
-  -webkit-mask: linear-gradient(#000 60%, transparent 88%);
-  mask: linear-gradient(#000 60%, transparent 88%);
+  -webkit-mask: linear-gradient(#000 62%, transparent 97%);
+  mask: linear-gradient(#000 62%, transparent 97%);
 }
 
 /* Soft light around the arch */
